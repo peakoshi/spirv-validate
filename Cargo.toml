@@ -1,0 +1,15 @@
+[package]
+name = "spirv-validate"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+authors = ["Peakoshi"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/peakoshi/spirv-validate"
+description = "Dependency-free SPIR-V subset validator for Vulkan shaders"
+readme = "README.md"
+categories = ["development-tools::testing", "graphics", "no-std"]
+keywords = ["spirv", "vulkan", "shader", "validator"]
+include = ["/Cargo.toml", "/LICENSE-*", "/README.md", "/src/**", "/examples/**", "/tests/**"]
+
+[dependencies]
