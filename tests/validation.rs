@@ -431,6 +431,22 @@ fn repeated_shader_capability_is_outside_the_profile() {
     reject(&words, Rule::Layout, 10, 14);
 }
 
+fn repeated_type(words: [u32; 4]) -> (Vec<u32>, usize) {
+    let mut m = vertex().0;
+    let at = instruction(&m.words, 32) + 4;
+    m.words[3] = 13;
+    m.words.splice(at..at, words);
+    (m.words, at)
+}
+
+#[test]
+fn repeated_pointer_type_is_outside_the_profile() {
+    let (words, at) = repeated_type([0x0004_0020, 12, 3, 4]);
+    assert_eq!(reject(&words, Rule::Unsupported, at, 32).id, Some(12));
+    let (words, at) = repeated_type([0x0004_0017, 12, 3, 4]);
+    assert_eq!(reject(&words, Rule::Type, at, 23).id, Some(12));
+}
+
 #[test]
 fn all_limits_have_negative_controls() {
     let (m, _) = diamond(false);
@@ -597,6 +613,18 @@ fn matches_standalone_spirv_val_on_synthetic_fixtures() {
         ("incomplete phi", bad_phi.words, true, false),
         ("Lod type", bad_sample.words, true, false),
         ("repeated capability", repeated_capability(), false, true),
+        (
+            "repeated pointer type",
+            repeated_type([0x0004_0020, 12, 3, 4]).0,
+            false,
+            true,
+        ),
+        (
+            "repeated vector type",
+            repeated_type([0x0004_0017, 12, 3, 4]).0,
+            true,
+            false,
+        ),
         ("OpNop outside the profile", nop, false, true),
     ] {
         for (target, flag) in [(VULKAN12, "vulkan1.2"), (VULKAN13, "vulkan1.3")] {

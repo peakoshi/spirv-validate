@@ -143,8 +143,13 @@ pub(crate) fn validate(module: &Module<'_>) -> Result<usize, ValidationError> {
                 if let Some(kind) = types::Type::of(at) {
                     types::type_declaration(module, at, kind)?;
                     if !distinct_types.insert((at.op, &a[1..])) {
+                        // Pointers are the only types in this profile that SPIR-V lets a module repeat.
+                        let rule = match at.op {
+                            TYPE_POINTER => Rule::Unsupported,
+                            _ => Rule::Type,
+                        };
                         return Err(at
-                            .error(Rule::Type, "duplicate equivalent type declaration")
+                            .error(rule, "duplicate equivalent type declaration")
                             .with_id(a[0]));
                     }
                 }
