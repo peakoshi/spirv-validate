@@ -318,7 +318,7 @@ fn unique<'a>(
 ) -> Result<(), ValidationError> {
     if slot.replace(at).is_some() {
         let rule = match at.op {
-            ENTRY_POINT | EXECUTION_MODE => Rule::Unsupported,
+            CAPABILITY | ENTRY_POINT | EXECUTION_MODE => Rule::Unsupported,
             _ => Rule::Layout,
         };
         return Err(at.error(rule, message));

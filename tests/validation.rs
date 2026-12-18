@@ -417,6 +417,20 @@ fn checks_explicit_lod_and_versioned_sampler_interface() {
     assert_eq!(reject(&m.words, Rule::EntryPoint, at, 15).id, Some(12));
 }
 
+fn repeated_capability() -> Vec<u32> {
+    let mut words = compute().0.words;
+    words.splice(5..5, [0x0002_0011, 1]);
+    words
+}
+
+#[test]
+fn repeated_shader_capability_is_outside_the_profile() {
+    reject(&repeated_capability(), Rule::Unsupported, 7, 17);
+    let mut words = compute().0.words;
+    words.splice(7..7, [0x0003_000e, 0, 1]);
+    reject(&words, Rule::Layout, 10, 14);
+}
+
 #[test]
 fn all_limits_have_negative_controls() {
     let (m, _) = diamond(false);
@@ -582,6 +596,7 @@ fn matches_standalone_spirv_val_on_synthetic_fixtures() {
         ("store type", bad_vertex.words, true, false),
         ("incomplete phi", bad_phi.words, true, false),
         ("Lod type", bad_sample.words, true, false),
+        ("repeated capability", repeated_capability(), false, true),
         ("OpNop outside the profile", nop, false, true),
     ] {
         for (target, flag) in [(VULKAN12, "vulkan1.2"), (VULKAN13, "vulkan1.3")] {
