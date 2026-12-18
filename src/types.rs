@@ -317,7 +317,39 @@ pub(crate) fn operation(
             }
             expect(a[1], pointee)?;
         }
-        COMPOSITE_CONSTRUCT => construct(at, kind(a[0])?, type_id)?,
+        COMPOSITE_CONSTRUCT => {
+            let result = kind(a[0])?;
+            construct(at, result, &type_id).map_err(|error| {
+                // SPIR-V also accepts vectors of the component type as constituents.
+                let Type::Vector { component, lanes } = result else {
+                    return error;
+                };
+                let mut vectors = false;
+                let total = a[2..].iter().try_fold(0, |total, &id| {
+                    let constituent = type_id(id).ok()?;
+                    match kind(constituent).ok()? {
+                        Type::Vector {
+                            component: inner,
+                            lanes,
+                        } if inner == component => {
+                            vectors = true;
+                            Some(total + lanes)
+                        }
+                        _ if constituent == component => Some(total + 1),
+                        _ => None,
+                    }
+                });
+                if vectors && a.len() > 3 && total == Some(lanes) {
+                    return at
+                        .error(
+                            Rule::Unsupported,
+                            "vector constituents are outside the profile",
+                        )
+                        .with_id(a[1]);
+                }
+                error
+            })?;
+        }
         COMPOSITE_EXTRACT => {
             let Type::Vector { component, lanes } = value(a[2])? else {
                 return Err(error("extract operand must be a vector").with_id(a[2]));

@@ -485,6 +485,25 @@ fn mixed_integer_signedness_is_outside_the_profile() {
     }
 }
 
+fn concatenated_vectors(constituents: [u32; 2]) -> (Vec<u32>, usize) {
+    let mut m = fragment_arithmetic().0;
+    m.words[3] = 23;
+    let function = instruction(&m.words, 54);
+    m.words.splice(function..function, [0x0004_0017, 21, 4, 4]);
+    let at = instruction(&m.words, 253);
+    let [first, second] = constituents;
+    m.words.splice(at..at, [0x0005_0050, 21, 22, first, second]);
+    (m.words, at)
+}
+
+#[test]
+fn vector_constituents_are_outside_the_profile() {
+    let (words, at) = concatenated_vectors([12, 13]);
+    assert_eq!(reject(&words, Rule::Unsupported, at, 80).id, Some(22));
+    let (words, at) = concatenated_vectors([12, 16]);
+    reject(&words, Rule::Type, at, 80);
+}
+
 #[test]
 fn all_limits_have_negative_controls() {
     let (m, _) = diamond(false);
@@ -690,6 +709,18 @@ fn matches_standalone_spirv_val_on_synthetic_fixtures() {
         (
             "float operand add",
             mixed_signedness(128, 3, 16).0,
+            true,
+            false,
+        ),
+        (
+            "concatenated vectors",
+            concatenated_vectors([12, 13]).0,
+            false,
+            true,
+        ),
+        (
+            "short concatenation",
+            concatenated_vectors([12, 16]).0,
             true,
             false,
         ),
