@@ -413,10 +413,21 @@ pub(crate) fn operation(
                         .with_id(a[0]),
                 );
             }
-            if shape(module, at, value(a[3])?)? != Some((Scalar::Float, 2)) {
-                return Err(
-                    error("2D sampling requires a two-component f32 coordinate").with_id(a[3])
-                );
+            match shape(module, at, value(a[3])?)? {
+                Some((Scalar::Float, 2)) => {}
+                Some((Scalar::Float, 3 | 4)) => {
+                    return Err(at
+                        .error(
+                            Rule::Unsupported,
+                            "extra coordinate components are outside the profile",
+                        )
+                        .with_id(a[3]));
+                }
+                _ => {
+                    return Err(
+                        error("2D sampling requires a two-component f32 coordinate").with_id(a[3])
+                    );
+                }
             }
             if !matches!(value(a[5])?, Type::Scalar(Scalar::Float)) {
                 return Err(error("Lod must be a scalar f32").with_id(a[5]));

@@ -504,6 +504,31 @@ fn vector_constituents_are_outside_the_profile() {
     reject(&words, Rule::Type, at, 80);
 }
 
+fn wide_coordinate(lanes: u32) -> (Vec<u32>, usize) {
+    let (mut m, sample) = sampled(SPIRV15);
+    m.words[3] = 20;
+    m.words[sample + 4] = 19;
+    let function = instruction(&m.words, 54);
+    // The fixture already declares vec4<f32> as %5.
+    let (mut coordinate, vector) = match lanes {
+        4 => (vec![], 5),
+        _ => (vec![0x0004_0017, 18, 3, lanes], 18),
+    };
+    coordinate.extend([((3 + lanes) << 16) | 44, vector, 19]);
+    coordinate.extend((0..lanes).map(|_| 10));
+    let at = sample + coordinate.len();
+    m.words.splice(function..function, coordinate);
+    (m.words, at)
+}
+
+#[test]
+fn extra_coordinate_components_are_outside_the_profile() {
+    for lanes in [3, 4] {
+        let (words, at) = wide_coordinate(lanes);
+        assert_eq!(reject(&words, Rule::Unsupported, at, 88).id, Some(19));
+    }
+}
+
 #[test]
 fn all_limits_have_negative_controls() {
     let (m, _) = diamond(false);
@@ -724,6 +749,8 @@ fn matches_standalone_spirv_val_on_synthetic_fixtures() {
             true,
             false,
         ),
+        ("vec3 coordinate", wide_coordinate(3).0, false, true),
+        ("vec4 coordinate", wide_coordinate(4).0, false, true),
         ("OpNop outside the profile", nop, false, true),
     ] {
         for (target, flag) in [(VULKAN12, "vulkan1.2"), (VULKAN13, "vulkan1.3")] {
