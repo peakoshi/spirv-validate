@@ -1,8 +1,18 @@
 # spirv-validate
 
-A dependency-free Rust validator for a small Vulkan SPIR-V profile. It uses
-`no_std` and `alloc`, and forbids unsafe Rust. All examples and test inputs
-are assembled from synthetic word streams in Rust.
+[![crates.io](https://img.shields.io/crates/v/spirv-validate.svg)](https://crates.io/crates/spirv-validate)
+[![docs.rs](https://img.shields.io/docsrs/spirv-validate)](https://docs.rs/spirv-validate)
+[![CI](https://github.com/peakoshi/spirv-validate/actions/workflows/ci.yml/badge.svg)](https://github.com/peakoshi/spirv-validate/actions/workflows/ci.yml)
+
+Validate a defined Vulkan 1.2 / 1.3 SPIR-V subset in dependency-free, `no_std` + `alloc` safe Rust (`#![forbid(unsafe_code)]`). Constructs outside this subset (such as `OpNop`, structs, loops, or storage buffers) return `Rule::Unsupported`; use Khronos `spirv-val` for full-spec Vulkan validation. All examples and test inputs are assembled from synthetic word streams in Rust.
+
+Run the runnable example first to inspect one valid compute shader, one valid vertex shader, and typed diagnostics for a mutated copy of each:
+
+```sh
+cargo run --example validate_shader
+```
+
+## Minimal example
 
 ```rust
 use spirv_validate::{TargetEnv, validate};
