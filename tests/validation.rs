@@ -447,6 +447,21 @@ fn repeated_pointer_type_is_outside_the_profile() {
     assert_eq!(reject(&words, Rule::Type, at, 23).id, Some(12));
 }
 
+fn decorated_value(decoration: &[u32]) -> (Vec<u32>, usize) {
+    let (mut m, flat) = fragment_arithmetic();
+    let header = ((decoration.len() as u32 + 1) << 16) | 71;
+    m.words.splice(flat..flat, [&[header], decoration].concat());
+    (m.words, flat)
+}
+
+#[test]
+fn unsupported_decoration_on_a_value_is_outside_the_profile() {
+    let (words, at) = decorated_value(&[13, 0]); // RelaxedPrecision
+    assert_eq!(reject(&words, Rule::Unsupported, at, 71).id, Some(13));
+    let (words, at) = decorated_value(&[13, 30, 1]); // Location 1
+    assert_eq!(reject(&words, Rule::Decoration, at, 71).id, Some(13));
+}
+
 #[test]
 fn all_limits_have_negative_controls() {
     let (m, _) = diamond(false);
@@ -622,6 +637,18 @@ fn matches_standalone_spirv_val_on_synthetic_fixtures() {
         (
             "repeated vector type",
             repeated_type([0x0004_0017, 12, 3, 4]).0,
+            true,
+            false,
+        ),
+        (
+            "RelaxedPrecision on a value",
+            decorated_value(&[13, 0]).0,
+            false,
+            true,
+        ),
+        (
+            "Location on a value",
+            decorated_value(&[13, 30, 1]).0,
             true,
             false,
         ),

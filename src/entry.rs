@@ -20,7 +20,11 @@ struct Decorations<'a> {
     flat: Option<Inst<'a>>,
 }
 
-fn decoration<'a>(at: Inst<'a>, decorations: &mut Decorations<'a>) -> Result<(), ValidationError> {
+fn decoration<'a>(
+    at: Inst<'a>,
+    on_variable: bool,
+    decorations: &mut Decorations<'a>,
+) -> Result<(), ValidationError> {
     let a = at.args;
     let (slot, operands) = match a[1] {
         11 => (&mut decorations.position, 3), // BuiltIn
@@ -43,6 +47,11 @@ fn decoration<'a>(at: Inst<'a>, decorations: &mut Decorations<'a>) -> Result<(),
     if a[1] == 11 && a[2] != 0 {
         return Err(at
             .error(Rule::Unsupported, "Position is the only supported built-in")
+            .with_id(a[0]));
+    }
+    if !on_variable {
+        return Err(at
+            .error(Rule::Decoration, "decoration requires a global variable")
             .with_id(a[0]));
     }
     if slot.replace(at).is_some() {
@@ -127,13 +136,8 @@ pub(crate) fn validate(module: &Module<'_>) -> Result<usize, ValidationError> {
                 }
             }
             DECORATE => {
-                let def = module.definition(at, a[0])?;
-                if def.op != VARIABLE {
-                    return Err(at
-                        .error(Rule::Decoration, "decoration requires a global variable")
-                        .with_id(a[0]));
-                }
-                decoration(at, annotations.entry(a[0]).or_default())?;
+                let on_variable = module.definition(at, a[0])?.op == VARIABLE;
+                decoration(at, on_variable, annotations.entry(a[0]).or_default())?;
             }
             VARIABLE => {
                 globals.insert(a[1], (at, types::variable(module, at, false)?));
