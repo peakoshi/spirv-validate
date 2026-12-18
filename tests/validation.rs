@@ -462,6 +462,29 @@ fn unsupported_decoration_on_a_value_is_outside_the_profile() {
     assert_eq!(reject(&words, Rule::Decoration, at, 71).id, Some(13));
 }
 
+fn mixed_signedness(opcode: u32, result_type: u32, operand: u32) -> (Vec<u32>, usize) {
+    let mut m = fragment_arithmetic().0;
+    m.words[3] = 24;
+    let function = instruction(&m.words, 54);
+    let unsigned = [0x0004_0015, 21, 32, 0, 0x0004_002b, 21, 22, 1];
+    m.words.splice(function..function, unsigned);
+    let at = instruction(&m.words, 253);
+    let operation = [0x0005_0000 | opcode, result_type, 23, 11, operand];
+    m.words.splice(at..at, operation);
+    (m.words, at)
+}
+
+#[test]
+fn mixed_integer_signedness_is_outside_the_profile() {
+    for (opcode, result_type) in [(128, 3), (130, 3), (132, 3), (170, 17), (171, 17)] {
+        let (words, at) = mixed_signedness(opcode, result_type, 22);
+        let error = reject(&words, Rule::Unsupported, at, opcode as u16);
+        assert_eq!(error.id, Some(22));
+        let (words, at) = mixed_signedness(opcode, result_type, 16);
+        reject(&words, Rule::Type, at, opcode as u16);
+    }
+}
+
 #[test]
 fn all_limits_have_negative_controls() {
     let (m, _) = diamond(false);
@@ -649,6 +672,24 @@ fn matches_standalone_spirv_val_on_synthetic_fixtures() {
         (
             "Location on a value",
             decorated_value(&[13, 30, 1]).0,
+            true,
+            false,
+        ),
+        (
+            "mixed signedness add",
+            mixed_signedness(128, 3, 22).0,
+            false,
+            true,
+        ),
+        (
+            "mixed signedness comparison",
+            mixed_signedness(171, 17, 22).0,
+            false,
+            true,
+        ),
+        (
+            "float operand add",
+            mixed_signedness(128, 3, 16).0,
             true,
             false,
         ),

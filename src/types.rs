@@ -280,6 +280,23 @@ pub(crate) fn operation(
         }
         Ok(())
     };
+    // Integer operands may differ from the expected type in signedness alone.
+    let expect_integer = |id, expected| {
+        let actual = type_id(id)?;
+        if actual == expected {
+            return Ok(());
+        }
+        let wanted = shape(module, at, kind(expected)?)?;
+        if matches!(wanted, Some((Scalar::Int, _))) && shape(module, at, kind(actual)?)? == wanted {
+            return Err(at
+                .error(
+                    Rule::Unsupported,
+                    "mixed integer signedness is outside the profile",
+                )
+                .with_id(id));
+        }
+        Err(type_mismatch(at, id, expected))
+    };
     let error = |message| at.error(Rule::Type, message);
     match at.op {
         LOAD => {
@@ -329,12 +346,12 @@ pub(crate) fn operation(
                 );
             }
             for &operand in &a[2..] {
-                expect(operand, a[0])?;
+                expect_integer(operand, a[0])?;
             }
         }
         I_EQUAL | I_NOT_EQUAL => {
             let operand_type = type_id(a[2])?;
-            expect(a[3], operand_type)?;
+            expect_integer(a[3], operand_type)?;
             let Some((Scalar::Int, lanes)) = shape(module, at, kind(operand_type)?)? else {
                 return Err(error("comparison requires integer operands").with_id(a[2]));
             };
