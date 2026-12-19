@@ -6,7 +6,7 @@
 
 Validate a defined Vulkan 1.2 / 1.3 SPIR-V subset in dependency-free, `no_std` + `alloc` safe Rust (`#![forbid(unsafe_code)]`). Constructs outside this subset (such as `OpNop`, structs, loops, or storage buffers) return `Rule::Unsupported`; use Khronos `spirv-val` for full-spec Vulkan validation. All examples and test inputs are assembled from synthetic word streams in Rust.
 
-Run the runnable example first to inspect one valid compute shader, one valid vertex shader, and typed diagnostics for a mutated copy of each:
+From the root of a clone, run the example to inspect a valid compute shader, a valid vertex shader and the diagnostic for a mutation of each.
 
 ```sh
 cargo run --example validate_shader
@@ -34,9 +34,6 @@ let words = [
 validate(&words, TargetEnv::Vulkan12)?;
 # Ok::<(), spirv_validate::ValidationError>(())
 ```
-
-Use `cargo run --example validate_shader` to validate a compute shader and a
-vertex shader, then see the diagnostics for a mutation of each.
 
 ## API and limits
 
@@ -107,5 +104,5 @@ fixtures in that test.
 - [Vulkan environment for SPIR-V](https://docs.vulkan.org/spec/latest/appendices/spirvenv.html)
 - [Khronos SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools)
 
-Dual-licensed under MIT or Apache-2.0, at your option. See [LICENSE-MIT](LICENSE-MIT)
-and [LICENSE-APACHE](LICENSE-APACHE).
+Dual-licensed under MIT or Apache-2.0, at your option. See [LICENSE-MIT](https://github.com/peakoshi/spirv-validate/blob/main/LICENSE-MIT)
+and [LICENSE-APACHE](https://github.com/peakoshi/spirv-validate/blob/main/LICENSE-APACHE).

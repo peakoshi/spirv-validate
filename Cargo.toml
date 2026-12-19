@@ -10,6 +10,6 @@ description = "Dependency-free SPIR-V subset validator for Vulkan shaders"
 readme = "README.md"
 categories = ["development-tools::testing", "graphics", "no-std"]
 keywords = ["spirv", "vulkan", "shader", "validator"]
-include = ["/Cargo.toml", "/LICENSE-*", "/README.md", "/src/**", "/examples/**", "/tests/**"]
+include = ["/Cargo.toml", "/LICENSE-*", "/README.md", "/CHANGELOG.md", "/src/**", "/examples/**", "/tests/**"]
 
 [dependencies]
